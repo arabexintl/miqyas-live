@@ -1,0 +1,51 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "games": {
+      "$pin": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('meta/host').val() === auth.uid) || data.child('meta/host').val() === auth.uid)",
+        ".validate": "$pin.matches(/^[0-9]{6}$/)",
+        "meta": {
+          ".validate": "newData.hasChildren(['title', 'total', 'time', 'host'])",
+          "title": { ".validate": "newData.isString() && newData.val().length <= 60" },
+          "total": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50" },
+          "time": { ".validate": "newData.isNumber() && newData.val() >= 5 && newData.val() <= 120" },
+          "host": { ".validate": "newData.isString()" },
+          "created": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('score').val() === 0 && newData.child('streak').val() === 0 && !newData.hasChild('last') && root.child('games/' + $pin + '/state/phase').val() !== 'final'",
+            ".validate": "newData.hasChildren(['name', 'score'])",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20" },
+            "score": { ".validate": "newData.isNumber()" },
+            "streak": { ".validate": "newData.isNumber()" },
+            "joined": { ".validate": "newData.isNumber()" },
+            "online": {
+              ".write": "auth != null && auth.uid === $uid && data.parent().exists()",
+              ".validate": "newData.isBoolean()"
+            },
+            "last": { ".validate": "newData.hasChildren(['i', 'rank'])" },
+            "$other": { ".validate": false }
+          }
+        },
+        "answers": {
+          "$q": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists() && root.child('games/' + $pin + '/players/' + $uid).exists() && root.child('games/' + $pin + '/state/phase').val() === 'question' && now <= root.child('games/' + $pin + '/state/startedAt').val() + root.child('games/' + $pin + '/meta/time').val() * 1000 + 3000",
+              ".validate": "newData.hasChildren(['c', 'at']) && newData.child('c').isNumber() && newData.child('c').val() >= 0 && newData.child('c').val() <= 3 && newData.child('at').val() === now",
+              "c": { ".validate": true },
+              "at": { ".validate": true },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "state": {},
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

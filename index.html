@@ -270,6 +270,7 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:16px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getDatabase, ref, set, update, get, onValue, push, serverTimestamp, onDisconnect, runTransaction, remove } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDm-k6kUCeI3kXRnbHnG_-mwWqyORya2_g",
@@ -282,6 +283,22 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+// Anonymous sign-in gives every browser a stable private id (used by the security rules).
+let UID = null;
+const authReady = new Promise(resolve => {
+  let done = false; const finish = id => { if (!done) { done = true; UID = id; resolve(id); } };
+  try {
+    const auth = getAuth(app);
+    onAuthStateChanged(auth, u => { if (u) finish(u.uid); });
+    signInAnonymously(auth).catch(err => { console.warn("Anonymous sign-in failed", err); });
+  } catch (err) { console.warn(err); }
+  // fallback so the app still works if sign-in is unavailable
+  setTimeout(() => {
+    let id = null; try { id = localStorage.getItem("miqyas_uid"); } catch {}
+    if (!id) { id = "u" + Math.random().toString(36).slice(2, 12); try { localStorage.setItem("miqyas_uid", id); } catch {} }
+    finish(id);
+  }, 6000);
+});
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -407,7 +424,7 @@ $("sCreate").onclick = async () => {
       return { q:q.q, o:order.map(i => q.o[i]), a:order.indexOf(q.a), e:q.e, d:q.d, t:q.t, L:q.L };
     });
     const pin = await newPin();
-    const key = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+    const key = await authReady;
     const title = $("sTitle").value.trim() || "Miqyas Live";
     await set(ref(db, `games/${pin}`), {
       meta: { title, total: qs.length, time: cfg.time, created: serverTimestamp(), host: key },
@@ -645,10 +662,13 @@ $("joinForm").onsubmit = async e => {
     if (!st.exists()) throw new Error("No game with that PIN. Check the screen and try again.");
     if (st.val().phase === "final") throw new Error("That game has already finished.");
     const ps = (await get(ref(db, `games/${pin}/players`))).val() || {};
-    if (Object.values(ps).some(p => (p.name||"").toLowerCase() === name.toLowerCase())) throw new Error("That name is taken in this game — try another.");
-    const pref = push(ref(db, `games/${pin}/players`));
-    await set(pref, { name, score: 0, streak: 0, joined: serverTimestamp(), online: true });
-    P = { pin, pid: pref.key, name };
+    const uid = await authReady;
+    if (Object.entries(ps).some(([id,p]) => id !== uid && (p.name||"").toLowerCase() === name.toLowerCase())) throw new Error("That name is taken in this game — try another.");
+    const pref = ref(db, `games/${pin}/players/${uid}`);
+    const existing = ps[uid];
+    if (existing) await update(pref, { online: true });
+    else await set(pref, { name, score: 0, streak: 0, joined: serverTimestamp(), online: true });
+    P = { pin, pid: uid, name: existing ? existing.name : name };
     store.set("miqyas_player", P);
     startPlaying();
   } catch (err) {
@@ -797,8 +817,8 @@ function route(){
   show("vHome");
   if (qp) { $("jPin").value = qp.replace(/\D/g,"").slice(0,6); $("jName").focus(); }
 }
-window.addEventListener("hashchange", route);
-route();
+window.addEventListener("hashchange", () => authReady.then(route));
+authReady.then(route);
 </script>
 </body>
 </html>
