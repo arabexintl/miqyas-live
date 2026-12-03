@@ -419,7 +419,23 @@ async function refreshAvail(){
   $("sAvail").textContent = `${n.toLocaleString()} questions match`;
   $("sCreate").disabled = n < 1;
 }
+// Clean-up: delete games this browser hosted that are older than 7 days.
+const KEEP_MS = 7 * 24 * 3600 * 1000;
+async function cleanupOldGames(){
+  const mine = store.get("miqyas_hosted") || [];
+  const keep = [];
+  for (const g of mine) {
+    if (Date.now() - (g.at || 0) > KEEP_MS) {
+      try {
+        const h = await get(ref(db, `games/${g.pin}/meta/host`));
+        if (h.val() === UID) await remove(ref(db, `games/${g.pin}`));
+      } catch {}
+    } else keep.push(g);
+  }
+  store.set("miqyas_hosted", keep);
+}
 function initSetup(){
+  cleanupOldGames().catch(() => {});
   chipGroup($("sLevels"), [["e","Easy"],["i","Intermediate"],["h","Hard"]], "levels", true);
   chipGroup($("sDomains"), [["all","All"],["Legal / Court","Legal"],["Civil & Official Documents","Civil documents"],["Medical","Medical"],["Education / Academic","Academic"],["Business / Commercial","Business"]], "domains", true);
   chipGroup($("sStyles"), [["all","All"],["terms","Term translation"],["matching","Matching pairs"],["skills","Translator skills"]], "styles", true);
@@ -457,6 +473,8 @@ $("sCreate").onclick = async () => {
     });
     H = { pin, key, title, time: cfg.time, qs, i: -1 };
     saveHost();
+    const mine = store.get("miqyas_hosted") || [];
+    mine.push({ pin, at: Date.now() }); store.set("miqyas_hosted", mine);
     location.hash = `#host/${pin}`;
   } catch (e) {
     $("sErr").textContent = e.message || "Something went wrong"; $("sCreate").disabled = false;
