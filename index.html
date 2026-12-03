@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Miqyas Live — by Arabex</title>
+<meta name="description" content="Miqyas Live: live Arabic ⇄ English translation quiz sessions by Arabex International.">
+<meta name="theme-color" content="#16120f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='78' fill='none' stroke='%23C1272D' stroke-width='12'/%3E%3Cline x1='59' y1='77' x2='120' y2='77' stroke='%23C1272D' stroke-width='12'/%3E%3Cpolygon points='141,77 117,58 117,95' fill='%23C1272D'/%3E%3Cline x1='80' y1='123' x2='141' y2='123' stroke='%23C1272D' stroke-width='12'/%3E%3Cpolygon points='59,123 83,105 83,142' fill='%23C1272D'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#16120f; --bg2:#1f1a16; --card:#262019; --line:#3a312a;
+  --ink:#f6efe6; --mute:#b5a898; --dim:#7d7064;
+  --brand:#c1272d; --brand2:#e0484e; --gold:#e3b04b;
+  --o0:#c1272d; --o1:#1f7a8c; --o2:#d4952a; --o3:#4b4fb8;
+  --ok:#2f9e5b; --bad:#b33a3a;
+  --r:18px;
+  --sans:"IBM Plex Sans Arabic",system-ui,sans-serif;
+  --display:"Fraunces",Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(1200px 600px at 80% -10%,#2a1a16 0,transparent 60%),var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;min-height:100dvh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 20px 40px}
+.narrow{max-width:460px}
+header.top{display:flex;align-items:center;gap:12px;padding:14px 20px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.logo svg{width:34px;height:34px}
+.logo b{font-family:var(--display);font-size:22px;letter-spacing:.2px}
+.logo span{font-size:12px;color:var(--mute);display:block;margin-top:-3px}
+.pill{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.spacer{flex:1}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,6vw,60px);line-height:1.02;margin:10px 0 12px;letter-spacing:-.5px}
+h2{font-family:var(--display);font-weight:600;font-size:26px;margin:0 0 14px}
+.lead{color:var(--mute);font-size:17px;line-height:1.55;margin:0 0 24px}
+.ar{font-family:var(--sans);direction:rtl}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.field{display:block;margin-bottom:14px}
+.field>span{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.input{width:100%;background:var(--bg2);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;font-size:18px;outline:none}
+.input:focus{border-color:var(--brand2)}
+.pin-input{font-size:30px;letter-spacing:8px;text-align:center;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:14px 22px;font-weight:600;font-size:17px;background:var(--brand);color:#fff;transition:transform .08s,background .2s}
+.btn:hover{background:var(--brand2)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.block{width:100%}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{border-color:var(--mute)}
+.btn.big{font-size:20px;padding:16px 30px}
+.err{color:#ff8a80;font-size:14px;min-height:20px;margin-top:8px}
+.home-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center;min-height:calc(100dvh - 140px)}
+@media(max-width:820px){.home-grid{grid-template-columns:1fr;min-height:0}}
+.home-host{margin-top:14px;text-align:center;color:var(--mute);font-size:14px}
+.home-host a{color:var(--ink)}
+.feature{display:flex;gap:10px;color:var(--mute);margin:8px 0;font-size:15px}
+.feature i{font-style:normal;color:var(--gold)}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--bg2);border-radius:99px;padding:8px 14px;font-size:14px;user-select:none}
+.chip.on{border-color:var(--brand2);background:#3a1a1b;color:#fff}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.setup-grid{grid-template-columns:1fr}}
+.avail{color:var(--mute);font-size:14px;margin-top:6px}
+/* lobby */
+.lobby{display:grid;grid-template-columns:1.1fr .9fr;gap:24px}
+@media(max-width:860px){.lobby{grid-template-columns:1fr}}
+.joinbox{text-align:center}
+.joinbox .url{color:var(--mute);font-size:18px}
+.joinbox .url b{color:var(--ink)}
+.bigpin{font-family:var(--display);font-weight:800;font-size:clamp(64px,11vw,124px);letter-spacing:6px;line-height:1;margin:8px 0 14px;color:#fff}
+#qr{display:inline-block;background:#fff;padding:12px;border-radius:14px;margin-top:6px}
+#qr img,#qr canvas{display:block}
+.players{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;min-height:120px}
+.pchip{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:600;animation:pop .25s ease-out}
+.pchip.off{opacity:.45}
+.pchip button{background:none;border:0;color:var(--dim);margin-left:6px;padding:0}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.count{font-family:var(--display);font-size:42px;font-weight:800}
+/* question */
+.qtop{display:flex;align-items:center;gap:14px;margin-bottom:16px;color:var(--mute)}
+.timer{position:relative;width:74px;height:74px;flex:none}
+.timer svg{transform:rotate(-90deg)}
+.timer b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:var(--ink)}
+.qtext{font-size:clamp(24px,3.6vw,40px);font-weight:600;line-height:1.35;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 28px;margin-bottom:18px;unicode-bidi:plaintext;text-align:start}
+.qmeta{font-size:13px;color:var(--mute);letter-spacing:.3px;text-transform:uppercase}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.opts{grid-template-columns:1fr}}
+.opt{display:flex;align-items:center;gap:14px;border:0;border-radius:16px;padding:18px 20px;min-height:84px;color:#fff;font-size:clamp(18px,2.2vw,24px);font-weight:600;text-align:start;position:relative;transition:opacity .3s,transform .1s}
+.opt .shape{flex:none;width:34px;height:34px;display:grid;place-items:center;font-size:24px;opacity:.95}
+.opt .txt{flex:1;unicode-bidi:plaintext;line-height:1.35}
+.opt .n{font-size:15px;font-weight:700;background:rgba(0,0,0,.25);border-radius:99px;padding:3px 10px}
+.o0{background:var(--o0)}.o1{background:var(--o1)}.o2{background:var(--o2)}.o3{background:var(--o3)}
+.opt.dim{opacity:.28}
+.opt.right{outline:4px solid #fff;outline-offset:-4px}
+.opt.right::after{content:"✓";position:absolute;right:14px;top:10px;font-size:22px}
+[dir=rtl] .opt.right::after{right:auto;left:14px}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;width:0;transition:width .8s}
+.explain{margin-top:18px;background:#1d2a22;border:1px solid #2b4a37;border-radius:14px;padding:16px 18px;font-size:17px;line-height:1.6;unicode-bidi:plaintext}
+.explain b{color:#7fd6a0}
+.hostbar{display:flex;gap:12px;justify-content:flex-end;margin-top:20px;align-items:center}
+.hostbar .info{margin-right:auto;color:var(--mute)}
+/* leaderboard */
+.board{display:flex;flex-direction:column;gap:10px;max-width:760px;margin:0 auto}
+.brow{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;font-size:20px;animation:slide .35s ease-out both}
+.brow .rk{width:34px;font-family:var(--display);font-weight:800;color:var(--gold)}
+.brow .nm{flex:1;font-weight:600;unicode-bidi:plaintext}
+.brow .sc{font-weight:700}
+.brow .st{font-size:13px;color:var(--gold)}
+@keyframes slide{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:14px;margin:30px 0}
+.pod{width:min(30%,200px);text-align:center}
+.pod .blk{border-radius:14px 14px 0 0;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:46px;font-weight:800}
+.pod.p1 .blk{height:200px;background:linear-gradient(#5a4216,#2b2114);border-color:#8a6a2a;color:var(--gold)}
+.pod.p2 .blk{height:150px;color:#d6d6d6}
+.pod.p3 .blk{height:110px;color:#d59a6a}
+.pod .nm{font-weight:700;font-size:19px;margin-bottom:6px;unicode-bidi:plaintext;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .sc{color:var(--mute);margin-bottom:8px}
+/* player */
+.pscreen{min-height:calc(100dvh - 70px);display:flex;flex-direction:column;padding:16px}
+.pstat{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:12px}
+.pstat b{color:var(--ink)}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.huge{font-family:var(--display);font-weight:800;font-size:44px;line-height:1.1}
+.pq{font-size:20px;font-weight:600;line-height:1.45;margin-bottom:14px;unicode-bidi:plaintext;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.popts{display:grid;gap:10px;flex:1;align-content:start}
+.popts .opt{min-height:68px;font-size:18px}
+.result{border-radius:22px;padding:28px 18px;width:100%}
+.result.good{background:linear-gradient(160deg,#1f6b41,#164a2e)}
+.result.bad{background:linear-gradient(160deg,#7a2626,#4d1919)}
+.result.none{background:var(--card)}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--brand2);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.small{font-size:13px;color:var(--dim)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9}
+footer{color:var(--dim);font-size:12px;text-align:center;padding:16px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/" aria-label="Miqyas Live home">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="78" fill="none" stroke="#C1272D" stroke-width="9"/><line x1="59.4" y1="76.6" x2="119.6" y2="76.6" stroke="#C1272D" stroke-width="9"/><polygon points="140.6,76.6 117.2,57.9 117.2,95.3" fill="#C1272D"/><line x1="80.4" y1="123.4" x2="140.6" y2="123.4" stroke="#C1272D" stroke-width="9"/><polygon points="59.4,123.4 82.8,104.7 82.8,142.1" fill="#C1272D"/></svg>
+    <div><b>Miqyas Live</b><span>by Arabex International</span></div>
+  </a>
+  <div class="spacer"></div>
+  <span class="pill" id="netPill">connecting…</span>
+</header>
+
+<!-- HOME / JOIN -->
+<section id="vHome" class="wrap hidden">
+  <div class="home-grid">
+    <div>
+      <div class="pill" style="display:inline-block">Live translation quiz · مِقياس</div>
+      <h1>Test your Arabic ⇄ English, live.</h1>
+      <p class="lead">Join a Miqyas session from your phone. Answer fast, answer right, and climb the leaderboard. Questions come from a bank of 3,800+ verified legal, medical, academic and business terms.</p>
+      <div class="feature"><i>◆</i> No account needed — just the game PIN and your name</div>
+      <div class="feature"><i>●</i> Faster correct answers earn more points</div>
+      <div class="feature"><i>▲</i> Learn from the explanation after every question</div>
+    </div>
+    <div>
+      <form class="card" id="joinForm" autocomplete="off">
+        <h2>Join a game</h2>
+        <label class="field"><span>Game PIN</span>
+          <input class="input pin-input" id="jPin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" required></label>
+        <label class="field"><span>Your name</span>
+          <input class="input" id="jName" maxlength="20" placeholder="e.g. Fatima" required dir="auto"></label>
+        <button class="btn block big" id="jBtn" type="submit">Enter</button>
+        <div class="err" id="jErr"></div>
+      </form>
+      <div class="home-host">Running a session? <a href="#host">Host a game →</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOST SETUP -->
+<section id="vSetup" class="wrap hidden">
+  <h1 style="font-size:44px">Host a live session</h1>
+  <p class="lead">Pick the questions, then share the PIN on a projector or screen. Players join from their phones.</p>
+  <div class="setup-grid">
+    <div class="card">
+      <h2>Questions</h2>
+      <div class="field"><span>Level</span><div class="chips" id="sLevels"></div></div>
+      <div class="field"><span>Domain</span><div class="chips" id="sDomains"></div></div>
+      <div class="field"><span>Question style</span><div class="chips" id="sStyles"></div></div>
+      <div class="avail" id="sAvail">Loading question bank…</div>
+    </div>
+    <div class="card">
+      <h2>Session</h2>
+      <label class="field"><span>Session title (shown to players)</span>
+        <input class="input" id="sTitle" maxlength="60" value="Miqyas Live" dir="auto"></label>
+      <div class="field"><span>Number of questions</span><div class="chips" id="sCount"></div></div>
+      <div class="field"><span>Time per question</span><div class="chips" id="sTime"></div></div>
+      <button class="btn block big" id="sCreate" disabled>Create game</button>
+      <div class="err" id="sErr"></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOST LOBBY -->
+<section id="vLobby" class="wrap hidden">
+  <div class="lobby">
+    <div class="card joinbox">
+      <div class="url">Go to <b id="lUrl"></b> and enter</div>
+      <div class="bigpin" id="lPin"></div>
+      <div id="qr"></div>
+      <div class="small" style="margin-top:8px">or scan to join</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <div><div class="count" id="lCount">0</div><div class="small">players joined</div></div>
+        <button class="btn big" id="lStart" disabled>Start ▶</button>
+      </div>
+      <div class="small" id="lTitle" style="margin-bottom:10px"></div>
+      <div class="players" id="lPlayers"><div class="small">Waiting for players…</div></div>
+      <div class="hostbar"><button class="btn ghost" id="lCancel">Cancel game</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOST QUESTION / REVEAL -->
+<section id="vHQ" class="wrap hidden">
+  <div class="qtop">
+    <div class="timer" id="hTimer"></div>
+    <div><div class="qmeta" id="hMeta"></div><div id="hProg" style="font-size:18px;color:var(--ink)"></div></div>
+    <div class="spacer"></div>
+    <div style="text-align:center"><div class="count" id="hAns">0</div><div class="small">answers</div></div>
+  </div>
+  <div class="qtext" id="hQ" dir="auto"></div>
+  <div class="opts" id="hOpts"></div>
+  <div class="explain hidden" id="hExp" dir="auto"></div>
+  <div class="hostbar">
+    <span class="info">PIN <b id="hPin"></b></span>
+    <button class="btn ghost" id="hSkip">End question</button>
+    <button class="btn hidden" id="hBoard">Leaderboard ▶</button>
+  </div>
+</section>
+
+<!-- HOST LEADERBOARD / FINAL -->
+<section id="vHB" class="wrap hidden">
+  <h1 style="text-align:center;font-size:46px" id="bTitle">Leaderboard</h1>
+  <div class="podium hidden" id="bPodium"></div>
+  <div class="board" id="bList"></div>
+  <div class="hostbar" style="max-width:760px;margin:20px auto 0">
+    <span class="info" id="bInfo"></span>
+    <button class="btn ghost hidden" id="bCsv">Download results (CSV)</button>
+    <button class="btn ghost hidden" id="bNew">New game</button>
+    <button class="btn" id="bNext">Next question ▶</button>
+  </div>
+</section>
+
+<!-- PLAYER -->
+<section id="vPlayer" class="hidden">
+  <div class="pscreen wrap narrow">
+    <div class="pstat"><span id="pName"></span><span>Score <b id="pScore">0</b></span></div>
+    <div id="pBody" class="center"></div>
+  </div>
+</section>
+
+<footer>Miqyas Live · Arabex International · Arabic ⇄ English</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getDatabase, ref, set, update, get, onValue, push, serverTimestamp, onDisconnect, runTransaction, remove } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDm-k6kUCeI3kXRnbHnG_-mwWqyORya2_g",
+  authDomain: "miqyas-37cca.firebaseapp.com",
+  databaseURL: "https://miqyas-37cca-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "miqyas-37cca",
+  storageBucket: "miqyas-37cca.firebasestorage.app",
+  messagingSenderId: "295325029897",
+  appId: "1:295325029897:web:9fc7317ae0e758ef924ad8"
+};
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const VIEWS = ["vHome","vSetup","vLobby","vHQ","vHB","vPlayer"];
+const show = id => VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id));
+const SHAPES = ["◆","●","▲","■"];
+const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} }
+};
+function toast(msg){ const t = el("div","toast",msg); document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
+let offset = 0;
+onValue(ref(db, ".info/serverTimeOffset"), s => offset = s.val() || 0);
+const now = () => Date.now() + offset;
+onValue(ref(db, ".info/connected"), s => {
+  const p = $("netPill"); const on = !!s.val();
+  p.textContent = on ? "● live" : "reconnecting…"; p.style.color = on ? "#7fd6a0" : "#ff8a80";
+});
+const unsubs = [];
+const watch = (r, fn) => { const u = onValue(r, fn); unsubs.push(u); return u; };
+const clearWatches = () => { while (unsubs.length) try { unsubs.pop()(); } catch {} };
+
+function timerSvg(container, frac, secs){
+  const R = 32, C = 2*Math.PI*R;
+  container.innerHTML = `<svg width="74" height="74"><circle cx="37" cy="37" r="${R}" stroke="#3a312a" stroke-width="7" fill="none"/><circle cx="37" cy="37" r="${R}" stroke="${frac<.25?'#e0484e':'#e3b04b'}" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-frac)}"/></svg>`;
+  container.appendChild(el("b", null, String(secs)));
+}
+
+/* ---------- question bank ---------- */
+const DOMAINS = ["Business / Commercial","Civil & Official Documents","Education / Academic","General","Legal / Court","Medical","Numbers & Formatting","Transliteration"];
+const TYPES = ["best_translation","error_spotting","false_friend","matching_pair","near_synonym","quality","register","term_ar_en","term_en_ar"];
+const LEVELS = { e:"Easy", i:"Intermediate", h:"Hard" };
+const TERM_TYPES = new Set(["term_ar_en","term_en_ar","matching_pair"]);
+const BANK_URL = "https://cdn.jsdelivr.net/gh/arabexintl/miqyas@f9b412fb6ca9c989d0c9b1ff618c518bb286b5f8/questions.json";
+const LV = { easy:"e", intermediate:"i", hard:"h" };
+const bank = {};
+let bankPromise = null;
+function loadAll(){
+  if (!bankPromise) bankPromise = fetch(BANK_URL).then(r => { if (!r.ok) throw new Error("bank"); return r.json(); }).then(j => {
+    bank.e = []; bank.i = []; bank.h = [];
+    for (const q of j.questions) {
+      const L = LV[q.level]; if (!L || !Array.isArray(q.options) || q.options.length !== 4) continue;
+      bank[L].push({ L, d:q.domain_label, t:q.type, q:q.question, o:q.options, a:q.answer_index, e: TERM_TYPES.has(q.type) ? "" : (q.explanation || "") });
+    }
+  }).catch(e => { bankPromise = null; throw e; });
+  return bankPromise;
+}
+async function loadLevel(L){ await loadAll(); return bank[L]; }
+
+/* =================== HOST =================== */
+const cfg = { levels:new Set(["i"]), domains:new Set(["all"]), styles:new Set(["all"]), count:10, time:20 };
+function chipGroup(container, items, key, multi){
+  container.innerHTML = "";
+  items.forEach(([val,label]) => {
+    const c = el("button","chip",label); c.type = "button";
+    const isOn = () => multi ? cfg[key].has(val) : cfg[key] === val;
+    c.classList.toggle("on", isOn());
+    c.onclick = () => {
+      if (multi) {
+        const s = cfg[key];
+        if (val === "all") { s.clear(); s.add("all"); }
+        else { s.delete("all"); s.has(val) ? s.delete(val) : s.add(val); if (!s.size) s.add(key==="levels"?"i":"all"); }
+      } else cfg[key] = val;
+      [...container.children].forEach((ch,i) => ch.classList.toggle("on", multi ? cfg[key].has(items[i][0]) : cfg[key]===items[i][0]));
+      refreshAvail();
+    };
+    container.appendChild(c);
+  });
+}
+const STYLE_GROUPS = {
+  terms: ["term_ar_en","term_en_ar"],
+  matching: ["matching_pair"],
+  skills: ["best_translation","error_spotting","false_friend","near_synonym","register","quality"]
+};
+function filtered(){
+  let qs = [];
+  for (const L of cfg.levels) qs = qs.concat(bank[L] || []);
+  if (!cfg.domains.has("all")) qs = qs.filter(q => cfg.domains.has(q.d));
+  if (!cfg.styles.has("all")) {
+    const ok = new Set([...cfg.styles].flatMap(s => STYLE_GROUPS[s]));
+    qs = qs.filter(q => ok.has(q.t));
+  }
+  return qs;
+}
+async function refreshAvail(){
+  $("sAvail").textContent = "Loading question bank…"; $("sCreate").disabled = true;
+  try { await Promise.all([...cfg.levels].map(loadLevel)); }
+  catch { $("sAvail").textContent = "Couldn't load the question bank. Check your connection."; return; }
+  const n = filtered().length;
+  $("sAvail").textContent = `${n.toLocaleString()} questions match`;
+  $("sCreate").disabled = n < 1;
+}
+function initSetup(){
+  chipGroup($("sLevels"), [["e","Easy"],["i","Intermediate"],["h","Hard"]], "levels", true);
+  chipGroup($("sDomains"), [["all","All"],["Legal / Court","Legal"],["Civil & Official Documents","Civil documents"],["Medical","Medical"],["Education / Academic","Academic"],["Business / Commercial","Business"]], "domains", true);
+  chipGroup($("sStyles"), [["all","All"],["terms","Term translation"],["matching","Matching pairs"],["skills","Translator skills"]], "styles", true);
+  chipGroup($("sCount"), [[5,"5"],[10,"10"],[15,"15"],[20,"20"],[30,"30"]], "count", false);
+  chipGroup($("sTime"), [[10,"10 s"],[20,"20 s"],[30,"30 s"],[45,"45 s"]], "time", false);
+  refreshAvail();
+}
+
+let H = null; // host session { pin, key, title, time, qs:[{q,o,a,e,d,t}] }
+function saveHost(){ store.set("miqyas_host", H); }
+
+async function newPin(){
+  for (let k=0;k<12;k++){
+    const pin = String(Math.floor(100000 + Math.random()*900000));
+    const s = await get(ref(db, `games/${pin}/meta`));
+    if (!s.exists()) return pin;
+  }
+  throw new Error("Could not allocate a PIN, try again");
+}
+
+$("sCreate").onclick = async () => {
+  $("sErr").textContent = ""; $("sCreate").disabled = true;
+  try {
+    const pool = shuffle(filtered().slice()).slice(0, cfg.count);
+    const qs = pool.map(q => {
+      const order = shuffle([0,1,2,3]);
+      return { q:q.q, o:order.map(i => q.o[i]), a:order.indexOf(q.a), e:q.e, d:q.d, t:q.t, L:q.L };
+    });
+    const pin = await newPin();
+    const key = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+    const title = $("sTitle").value.trim() || "Miqyas Live";
+    await set(ref(db, `games/${pin}`), {
+      meta: { title, total: qs.length, time: cfg.time, created: serverTimestamp(), host: key },
+      state: { phase: "lobby", i: -1 }
+    });
+    H = { pin, key, title, time: cfg.time, qs, i: -1 };
+    saveHost();
+    location.hash = `#host/${pin}`;
+  } catch (e) {
+    $("sErr").textContent = e.message || "Something went wrong"; $("sCreate").disabled = false;
+  }
+};
+
+let players = {}; // live players map for host
+function hostLobby(){
+  show("vLobby");
+  const joinUrl = `${location.origin}${location.pathname}?pin=${H.pin}`;
+  $("lUrl").textContent = location.host;
+  $("lPin").textContent = H.pin.replace(/(\d{3})(\d{3})/, "$1 $2");
+  $("lTitle").textContent = H.title;
+  $("qr").innerHTML = "";
+  if (window.QRCode) new QRCode($("qr"), { text: joinUrl, width: 170, height: 170, colorDark:"#16120f", colorLight:"#ffffff" });
+  else $("qr").classList.add("hidden");
+  renderLobbyPlayers();
+}
+function renderLobbyPlayers(){
+  const box = $("lPlayers"); box.innerHTML = "";
+  const list = Object.entries(players).sort((a,b) => (a[1].joined||0)-(b[1].joined||0));
+  $("lCount").textContent = list.length;
+  $("lStart").disabled = list.length < 1;
+  if (!list.length) { box.appendChild(el("div","small","Waiting for players…")); return; }
+  list.forEach(([pid,p]) => {
+    const c = el("span", "pchip" + (p.online===false?" off":""));
+    c.appendChild(el("span", null, p.name || "Player")); c.firstChild.dir = "auto";
+    const x = el("button", null, "✕"); x.title = "Remove player";
+    x.onclick = () => { if (confirm(`Remove ${p.name}?`)) remove(ref(db, `games/${H.pin}/players/${pid}`)); };
+    c.appendChild(x); box.appendChild(c);
+  });
+}
+
+let hostState = null, hostTick = null, answersNow = {}, revealing = false;
+function startHosting(pin){
+  H = store.get("miqyas_host");
+  if (!H || H.pin !== pin) { show("vHome"); toast("That game isn't hosted from this device."); location.hash = ""; return; }
+  clearWatches();
+  watch(ref(db, `games/${pin}/players`), s => {
+    players = s.val() || {};
+    if (hostState?.phase === "lobby") renderLobbyPlayers();
+    if (hostState?.phase === "question") checkAllAnswered();
+  });
+  watch(ref(db, `games/${pin}/state`), s => {
+    const st = s.val();
+    if (!st) { store.del("miqyas_host"); location.hash = "#host"; return; }
+    hostState = st; H.i = st.i; saveHost();
+    renderHost();
+  });
+}
+function renderHost(){
+  const st = hostState; clearInterval(hostTick);
+  if (st.phase === "lobby") return hostLobby();
+  if (st.phase === "question" || st.phase === "reveal") return hostQuestion(st);
+  if (st.phase === "board" || st.phase === "final") return hostBoard(st);
+}
+$("lStart").onclick = () => goQuestion(0);
+$("lCancel").onclick = async () => {
+  if (!confirm("Cancel this game for everyone?")) return;
+  await remove(ref(db, `games/${H.pin}`)); store.del("miqyas_host"); location.hash = "#host";
+};
+
+let answersUnsub = null;
+async function goQuestion(i){
+  const q = H.qs[i]; revealing = false;
+  await set(ref(db, `games/${H.pin}/state`), {
+    phase: "question", i, startedAt: serverTimestamp(),
+    q: { text: q.q, o: q.o, d: q.d }
+  });
+}
+function hostQuestion(st){
+  show("vHQ");
+  const q = H.qs[st.i];
+  $("hPin").textContent = H.pin;
+  $("hMeta").textContent = `${q.d} · ${LEVELS[q.L] || ""}`.replace(/ · $/,"");
+  $("hProg").textContent = `Question ${st.i+1} of ${H.qs.length}`;
+  $("hQ").textContent = q.q;
+  const box = $("hOpts"); box.innerHTML = "";
+  q.o.forEach((t,k) => {
+    const b = el("div", `opt o${k}`);
+    b.appendChild(el("span","shape",SHAPES[k]));
+    const tx = el("span","txt",t); tx.dir = "auto"; b.appendChild(tx);
+    if (st.phase === "reveal") {
+      const n = el("span","n", String(st.reveal?.counts?.[k] ?? 0)); b.appendChild(n);
+      if (k === st.reveal.a) b.classList.add("right"); else b.classList.add("dim");
+    }
+    box.appendChild(b);
+  });
+  if (answersUnsub) { answersUnsub(); answersUnsub = null; }
+  if (st.phase === "question") {
+    $("hExp").classList.add("hidden");
+    $("hSkip").classList.remove("hidden"); $("hBoard").classList.add("hidden");
+    answersUnsub = onValue(ref(db, `games/${H.pin}/answers/${st.i}`), s => {
+      answersNow = s.val() || {};
+      $("hAns").textContent = Object.keys(answersNow).length;
+      checkAllAnswered();
+    });
+    const tick = () => {
+      const left = Math.max(0, H.time*1000 - (now() - (st.startedAt||now())));
+      timerSvg($("hTimer"), left/(H.time*1000), Math.ceil(left/1000));
+      if (left <= 0) { clearInterval(hostTick); doReveal(); }
+    };
+    tick(); hostTick = setInterval(tick, 200);
+  } else {
+    timerSvg($("hTimer"), 0, 0);
+    $("hAns").textContent = st.reveal?.n ?? 0;
+    const ex = $("hExp"); ex.classList.remove("hidden"); ex.innerHTML = "";
+    ex.appendChild(el("b", null, "Answer: ")); const a = el("span", null, q.o[q.a]); a.dir="auto"; ex.appendChild(a);
+    if (q.e) { ex.appendChild(el("br")); const e = el("span", null, q.e); e.dir = "auto"; ex.appendChild(e); }
+    $("hSkip").classList.add("hidden");
+    const bb = $("hBoard"); bb.classList.remove("hidden");
+    bb.textContent = st.i+1 >= H.qs.length ? "Final results ▶" : "Leaderboard ▶";
+  }
+}
+function checkAllAnswered(){
+  if (hostState?.phase !== "question") return;
+  const active = Object.values(players).filter(p => p.online !== false).length;
+  if (active > 0 && Object.keys(answersNow).length >= active) doReveal();
+}
+$("hSkip").onclick = () => doReveal();
+$("hBoard").onclick = async () => {
+  const last = hostState.i+1 >= H.qs.length;
+  await update(ref(db, `games/${H.pin}/state`), { phase: last ? "final" : "board" });
+};
+
+async function doReveal(){
+  if (revealing || hostState?.phase !== "question") return;
+  revealing = true; clearInterval(hostTick);
+  const i = hostState.i, q = H.qs[i], limit = H.time*1000, start = hostState.startedAt;
+  const [aSnap, pSnap] = await Promise.all([get(ref(db, `games/${H.pin}/answers/${i}`)), get(ref(db, `games/${H.pin}/players`))]);
+  const ans = aSnap.val() || {}, ps = pSnap.val() || {};
+  const counts = [0,0,0,0]; const upd = {};
+  for (const [pid, p] of Object.entries(ps)) {
+    const a = ans[pid];
+    let pts = 0, correct = false, answered = !!a;
+    if (a && a.c >= 0 && a.c < 4) {
+      counts[a.c]++;
+      const el_ = Math.min(limit, Math.max(0, (a.at||start) - start));
+      if (a.c === q.a) {
+        correct = true;
+        const streak = (p.streak||0) + 1;
+        pts = Math.round(1000 * (1 - 0.5 * Math.min(1, el_/limit))) + Math.min(500, 100*(streak-1));
+      }
+    }
+    const streak = correct ? (p.streak||0)+1 : 0;
+    p.score = (p.score||0) + pts; p.streak = streak;
+    p._last = { i, ok: correct, ans: answered, p: pts };
+  }
+  const ranked = Object.entries(ps).sort((a,b) => b[1].score - a[1].score);
+  ranked.forEach(([pid,p], r) => {
+    upd[`players/${pid}/score`] = p.score;
+    upd[`players/${pid}/streak`] = p.streak;
+    upd[`players/${pid}/last`] = { ...p._last, rank: r+1, of: ranked.length };
+  });
+  upd["state/phase"] = "reveal";
+  upd["state/reveal"] = { a: q.a, e: q.e || "", answer: q.o[q.a], counts, n: Object.keys(ans).length };
+  await update(ref(db, `games/${H.pin}`), upd);
+}
+
+function rankedPlayers(){
+  return Object.entries(players).map(([pid,p]) => ({ pid, ...p })).sort((a,b) => (b.score||0)-(a.score||0));
+}
+function hostBoard(st){
+  show("vHB");
+  const final = st.phase === "final";
+  const list = rankedPlayers();
+  $("bTitle").textContent = final ? "Final results" : "Leaderboard";
+  $("bInfo").textContent = final ? `${list.length} players · ${H.qs.length} questions` : `After question ${st.i+1} of ${H.qs.length}`;
+  const pod = $("bPodium"); pod.innerHTML = ""; pod.classList.toggle("hidden", !final);
+  if (final) {
+    [1,0,2].forEach(k => {
+      const p = list[k]; if (!p) return;
+      const d = el("div", `pod p${k+1}`);
+      const nm = el("div","nm",p.name); nm.dir = "auto"; d.appendChild(nm);
+      d.appendChild(el("div","sc", `${p.score||0} pts`));
+      d.appendChild(el("div","blk", String(k+1)));
+      pod.appendChild(d);
+    });
+  }
+  const box = $("bList"); box.innerHTML = "";
+  list.slice(final ? 3 : 0, final ? 20 : 5).forEach((p, k) => {
+    const r = el("div","brow"); r.style.animationDelay = `${k*60}ms`;
+    r.appendChild(el("span","rk", String((final?4:1)+k)));
+    const nm = el("span","nm",p.name); nm.dir="auto"; r.appendChild(nm);
+    if ((p.streak||0) >= 2 && !final) r.appendChild(el("span","st", `🔥 ${p.streak}`));
+    r.appendChild(el("span","sc", String(p.score||0)));
+    box.appendChild(r);
+  });
+  $("bNext").classList.toggle("hidden", final);
+  $("bNext").textContent = "Next question ▶";
+  $("bCsv").classList.toggle("hidden", !final);
+  $("bNew").classList.toggle("hidden", !final);
+}
+$("bNext").onclick = () => goQuestion(hostState.i + 1);
+$("bNew").onclick = () => { store.del("miqyas_host"); location.hash = "#host"; };
+$("bCsv").onclick = async () => {
+  const [pS, aS] = await Promise.all([get(ref(db, `games/${H.pin}/players`)), get(ref(db, `games/${H.pin}/answers`))]);
+  const ps = pS.val() || {}, ans = aS.val() || {};
+  const rows = [["Rank","Name","Score","Correct", ...H.qs.map((_,i)=>`Q${i+1}`)]];
+  const list = Object.entries(ps).sort((a,b)=>(b[1].score||0)-(a[1].score||0));
+  list.forEach(([pid,p],r) => {
+    let correct = 0;
+    const cells = H.qs.map((q,i) => { const a = ans[i]?.[pid]; if (!a) return "-"; const ok = a.c === q.a; if (ok) correct++; return ok ? "✓" : "✗"; });
+    rows.push([r+1, p.name, p.score||0, correct, ...cells]);
+  });
+  rows.push([]); rows.push(["#","Question","Correct answer"]);
+  H.qs.forEach((q,i) => rows.push([`Q${i+1}`, q.q, q.o[q.a]]));
+  const csv = "﻿" + rows.map(r => r.map(c => `"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv;charset=utf-8" }));
+  a.download = `miqyas-${H.pin}-results.csv`; a.click();
+};
+
+/* =================== PLAYER =================== */
+let P = null; // { pin, pid, name }
+let pState = null, pMe = null, pTick = null, pAnswered = null;
+
+$("jPin").addEventListener("input", e => e.target.value = e.target.value.replace(/\D/g,"").slice(0,6));
+$("joinForm").onsubmit = async e => {
+  e.preventDefault();
+  const pin = $("jPin").value.trim(), name = $("jName").value.trim().slice(0,20);
+  $("jErr").textContent = "";
+  if (pin.length !== 6) return $("jErr").textContent = "Enter the 6-digit PIN.";
+  if (!name) return $("jErr").textContent = "Enter your name.";
+  $("jBtn").disabled = true;
+  try {
+    const st = await get(ref(db, `games/${pin}/state`));
+    if (!st.exists()) throw new Error("No game with that PIN. Check the screen and try again.");
+    if (st.val().phase === "final") throw new Error("That game has already finished.");
+    const ps = (await get(ref(db, `games/${pin}/players`))).val() || {};
+    if (Object.values(ps).some(p => (p.name||"").toLowerCase() === name.toLowerCase())) throw new Error("That name is taken in this game — try another.");
+    const pref = push(ref(db, `games/${pin}/players`));
+    await set(pref, { name, score: 0, streak: 0, joined: serverTimestamp(), online: true });
+    P = { pin, pid: pref.key, name };
+    store.set("miqyas_player", P);
+    startPlaying();
+  } catch (err) {
+    $("jErr").textContent = err.message || "Couldn't join.";
+  } finally { $("jBtn").disabled = false; }
+};
+
+function startPlaying(){
+  clearWatches();
+  history.replaceState(null, "", `${location.pathname}?pin=${P.pin}`);
+  show("vPlayer");
+  $("pName").textContent = P.name; $("pName").dir = "auto";
+  const meRef = ref(db, `games/${P.pin}/players/${P.pid}`);
+  set(ref(db, `games/${P.pin}/players/${P.pid}/online`), true).catch(()=>{});
+  onDisconnect(ref(db, `games/${P.pin}/players/${P.pid}/online`)).set(false);
+  watch(ref(db, ".info/connected"), s => { if (s.val()) { onDisconnect(ref(db, `games/${P.pin}/players/${P.pid}/online`)).set(false); update(meRef, { online: true }).catch(()=>{}); } });
+  let seen = false;
+  watch(meRef, s => {
+    pMe = s.val();
+    if (!pMe) {
+      if (seen || pState) { leaveGame("You were removed from the game."); }
+      return;
+    }
+    seen = true;
+    $("pScore").textContent = pMe.score || 0;
+    if (pState) renderPlayer();
+  });
+  watch(ref(db, `games/${P.pin}/state`), s => {
+    const st = s.val();
+    if (!st) return leaveGame("The host ended the game.");
+    const changed = !pState || pState.i !== st.i || pState.phase !== st.phase;
+    pState = st;
+    if (changed) { pAnswered = null; renderPlayer(); }
+  });
+}
+function leaveGame(msg){
+  clearWatches(); clearInterval(pTick); store.del("miqyas_player"); P = null; pState = null;
+  history.replaceState(null, "", location.pathname); show("vHome"); toast(msg);
+}
+function pCenter(...nodes){ const b = $("pBody"); b.className = "center"; b.innerHTML = ""; nodes.forEach(n => b.appendChild(n)); return b; }
+
+async function renderPlayer(){
+  const st = pState; if (!st || !pMe) return;
+  clearInterval(pTick);
+  if (st.phase === "lobby") {
+    const t = el("div","huge","You're in!");
+    return pCenter(t, el("div","lead","See your name on the screen? Wait for the host to start."), el("div","spin"));
+  }
+  if (st.phase === "question") {
+    if (pAnswered == null) {
+      const a = await get(ref(db, `games/${P.pin}/answers/${st.i}/${P.pid}`));
+      if (pState !== st) return;
+      pAnswered = a.exists() ? a.val().c : -1;
+    }
+    if (pAnswered >= 0) {
+      const o = el("div", `opt o${pAnswered}`); o.style.width = "100%";
+      o.appendChild(el("span","shape",SHAPES[pAnswered]));
+      const tx = el("span","txt",st.q.o[pAnswered]); tx.dir="auto"; o.appendChild(tx);
+      return pCenter(el("div","huge","Answer locked"), o, el("div","lead","Waiting for the others…"), el("div","spin"));
+    }
+    const b = $("pBody"); b.className = ""; b.innerHTML = "";
+    const top = el("div","qtop"); const tm = el("div","timer"); top.appendChild(tm);
+    top.appendChild(el("div","qmeta", st.q.d || "")); b.appendChild(top);
+    const q = el("div","pq",st.q.text); q.dir = "auto"; b.appendChild(q);
+    const box = el("div","popts");
+    st.q.o.forEach((t,k) => {
+      const o = el("button", `opt o${k}`); o.type = "button";
+      o.appendChild(el("span","shape",SHAPES[k]));
+      const tx = el("span","txt",t); tx.dir="auto"; o.appendChild(tx);
+      o.onclick = () => answer(k);
+      box.appendChild(o);
+    });
+    b.appendChild(box);
+    const total = 1000 * ((await getTime()) || 20);
+    const tick = () => {
+      const left = Math.max(0, total - (now() - (st.startedAt||now())));
+      timerSvg(tm, left/total, Math.ceil(left/1000));
+      if (left <= 0) { clearInterval(pTick); box.querySelectorAll("button").forEach(x => x.disabled = true); }
+    };
+    tick(); pTick = setInterval(tick, 200);
+    return;
+  }
+  if (st.phase === "reveal" || st.phase === "board") {
+    const last = pMe.last && pMe.last.i === st.i ? pMe.last : null;
+    const card = el("div","result " + (!last || !last.ans ? "none" : last.ok ? "good" : "bad"));
+    card.appendChild(el("div","huge", !last ? "…" : !last.ans ? "Time's up" : last.ok ? "Correct!" : "Not quite"));
+    if (last?.ok) card.appendChild(el("div","lead", `+${last.p} points${(pMe.streak||0)>=2?`  ·  🔥 streak ${pMe.streak}`:""}`));
+    const ans = el("div","lead"); ans.style.margin = "8px 0 0";
+    ans.appendChild(document.createTextNode("Answer: ")); const at = el("b",null,st.reveal?.answer || ""); at.dir="auto"; ans.appendChild(at);
+    card.appendChild(ans);
+    const nodes = [card];
+    if (last) nodes.push(el("div","lead", `You're #${last.rank} of ${last.of}`));
+    if (st.reveal?.e) { const ex = el("div","explain",st.reveal.e); ex.dir="auto"; ex.style.textAlign="start"; nodes.push(ex); }
+    return pCenter(...nodes);
+  }
+  if (st.phase === "final") {
+    const last = pMe.last;
+    const medal = last?.rank === 1 ? "🥇" : last?.rank === 2 ? "🥈" : last?.rank === 3 ? "🥉" : "🏁";
+    store.del("miqyas_player");
+    return pCenter(el("div","huge", `${medal} #${last?.rank ?? "–"}`), el("div","lead", `${pMe.score||0} points · ${last?.of ?? ""} players`),
+      el("div","lead","Thanks for playing Miqyas Live!"), (() => { const a = el("a","btn ghost","Play again"); a.href=location.pathname; return a; })());
+  }
+}
+let gameTime = null;
+async function getTime(){
+  if (gameTime?.pin === P.pin) return gameTime.t;
+  const s = await get(ref(db, `games/${P.pin}/meta/time`));
+  gameTime = { pin: P.pin, t: s.val() || 20 }; return gameTime.t;
+}
+async function answer(k){
+  if (pAnswered >= 0) return;
+  const st = pState; pAnswered = k;
+  document.querySelectorAll(".popts button").forEach(b => b.disabled = true);
+  try {
+    await runTransaction(ref(db, `games/${P.pin}/answers/${st.i}/${P.pid}`), cur => cur ? undefined : { c: k, at: serverTimestamp() });
+  } catch { toast("Couldn't send your answer — check your connection."); }
+  if (pState === st) renderPlayer();
+}
+
+/* =================== ROUTER =================== */
+function route(){
+  clearInterval(hostTick); clearInterval(pTick);
+  const h = location.hash;
+  if (h.startsWith("#host/")) return startHosting(h.slice(6));
+  if (h === "#host") {
+    clearWatches();
+    const saved = store.get("miqyas_host");
+    if (saved?.pin) {
+      get(ref(db, `games/${saved.pin}/state`)).then(s => {
+        if (s.exists() && s.val().phase !== "final" && confirm(`Resume your game ${saved.pin}?`)) location.hash = `#host/${saved.pin}`;
+        else { store.del("miqyas_host"); }
+      });
+    }
+    show("vSetup"); initSetup(); return;
+  }
+  // player
+  const saved = store.get("miqyas_player");
+  const qp = new URLSearchParams(location.search).get("pin");
+  if (saved?.pid && (!qp || qp === saved.pin)) {
+    get(ref(db, `games/${saved.pin}/players/${saved.pid}`)).then(s => {
+      if (s.exists()) { P = saved; startPlaying(); }
+      else { store.del("miqyas_player"); show("vHome"); }
+    }).catch(() => show("vHome"));
+    return;
+  }
+  show("vHome");
+  if (qp) { $("jPin").value = qp.replace(/\D/g,"").slice(0,6); $("jName").focus(); }
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
