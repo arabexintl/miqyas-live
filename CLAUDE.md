@@ -14,7 +14,7 @@ Live, Kahoot-style **Arabic ⇄ English translation quiz** by Arabex Internation
 - `index.html` = everything (CSS + ES module JS). Views: `vHome` (join), `vSetup` (host config), `vLobby`, `vHQ` (question/reveal), `vHB` (leaderboard/final), `vPlayer`. Hash routing: `#host`, `#host/<pin>`; players use `?pin=`.
 - Firebase JS SDK 13.4.0 from gstatic (app, database, auth). Config is inline (public web config, safe).
   Project `miqyas-37cca`, RTDB `https://miqyas-37cca-default-rtdb.asia-southeast1.firebasedatabase.app` (Singapore).
-- **Anonymous Auth** gives each browser a stable uid. Host = `meta.host` uid. Player id = their uid. Fallback random id if auth fails (only works while DB is in test mode).
+- **Anonymous Auth** gives each browser a stable uid. Host = `meta.host` uid. Player id = their uid. No fallback id: if sign-in fails the status pill says "sign-in failed — refresh" (the rules reject writes without auth, so a fake id only caused confusing errors).
 - **Host is the referee**: starts questions, runs timer (server time via `.info/serverTimeOffset`), scores, writes ranks. Correct answers live only in host's localStorage (`miqyas_host`) until reveal.
 - Question bank: `https://cdn.jsdelivr.net/gh/arabexintl/miqyas@f9b412fb6ca9c989d0c9b1ff618c518bb286b5f8/questions.json` (pinned commit; 3,811 Qs; fields: level easy/intermediate/hard, domain_label, type, question, options[4], answer_index, explanation). Host shuffles option order per question. For term_* / matching_pair types the explanation is hidden (formulaic).
 - QR code: qrcodejs 1.0.0 from cdnjs.
@@ -27,11 +27,11 @@ games/{pin}/players/{uid}  {name,score,streak,joined,online,last:{i,ok,ans,p,ran
 games/{pin}/answers/{i}/{uid}  {c:0-3, at:serverTimestamp}
 ```
 Scoring: correct = round(1000*(1-0.5*elapsed/limit)) + streak bonus 100*(streak-1) capped 500. Auto-reveal when timer ends or all online players answered.
-localStorage keys: `miqyas_host`, `miqyas_player`, `miqyas_hosted` (list for clean-up), `miqyas_uid` (fallback).
+localStorage keys: `miqyas_host`, `miqyas_player`, `miqyas_hosted` (list for clean-up). (`miqyas_uid` was the old fallback id — no longer used.)
 Clean-up: opening the host page deletes games THIS browser hosted that are >7 days old (checks meta.host === uid first).
 
 ## Security rules
-`database.rules.json` — host-only control of game/state/scores; players create only their own node with score 0, toggle own `online`; answers write-once, only during `question` phase, before timer+3s, `at` must equal server `now`; root not readable (no listing games). Rules were written but NOT tested against real Firebase (no emulator access at the time).
+`database.rules.json` — host-only control of game/state/scores; players create only their own node with score 0, toggle own `online`; answers write-once, only during `question` phase, before timer+3s, `at` must equal server `now`; root not readable (no listing games). Rules are covered by 34 emulator tests in `tools/rules/` (all passing as of 2026-12-05) — run them after any rules change.
 
 ## Branding (Miqyas identity — must match)
 Teal `#0F3D3E` (+ `#2E6667`, `#5E8F8E`, `#C9DCDA`, `#E8F0EF`), gold `#D4A24C`, cream `#F7F5EF`, text `#1A2B2C`, ok `#177a44`, bad `#B42318`.
@@ -39,6 +39,8 @@ Fonts: Plus Jakarta Sans (Latin), Noto Naskh Arabic, Reem Kufi (Arabic headings)
 
 ## Status / TODO (as of 2026-12-05)
 - [x] Live + working (user confirmed). Rebranded. Clean-up added.
+- [x] Fixed: logo linked to domain root (404 on Pages); removed fake-id auth fallback; host can retry if the reveal write fails.
+- [x] Security rules tested in the Firebase emulator (`tools/rules`, 34 tests).
 - [ ] **User must**: Firebase console → Authentication → Sign-in method → enable **Anonymous**; then Realtime Database → Rules → paste `database.rules.json` → Publish. Then test a real game with 2 phones. If anything breaks, revert Rules to test mode and debug. Test mode expires ~2 Jan 2027.
 - [ ] Next feature ideas (user's choice): custom quizzes (own question sets for Arabic Academy / Islamic quizzes), team mode, lead capture (optional phone/email on join), sounds + countdown music on projector.
 - Limits: Firebase Spark = 100 simultaneous connections (≈99 players + host), no card attached so no surprise charges. Beyond that → Blaze plan.
@@ -50,7 +52,12 @@ Fonts: Plus Jakarta Sans (Latin), Noto Naskh Arabic, Reem Kufi (Arabic headings)
 pip install playwright && python -m playwright install chromium
 python tools/sim/run.py            # optional env: MIQYAS_BANK=/path/questions.json, CHROME=/path/to/chrome
 ```
-It does not test security rules — use the Firebase emulator (`firebase emulators:start --only database,auth`) for that.
+In Claude cloud sessions: jsDelivr is blocked, so fetch the bank read-only from `arabexintl/miqyas` at the pinned commit
+(`git fetch --depth 1 origin f9b412f…` then `git show FETCH_HEAD:questions.json`) and pass it as `MIQYAS_BANK`;
+use `CHROME=/opt/pw-browsers/chromium`. Google Fonts `ERR_FAILED` console lines are expected (harness blocks them).
+
+Security rules: `cd tools/rules && npm install && npm test` (Firebase emulator via firebase-tools; needs Java).
+Tests load `../../database.rules.json` directly, so they always test the file that gets pasted into the console.
 
 ## Commits
 End commit messages with the user's/session attribution if configured. Push directly to `main` (this repo exists only for this app).
