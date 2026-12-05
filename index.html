@@ -170,7 +170,7 @@ footer b{color:var(--gold)}
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="/" aria-label="Miqyas Live home">
+  <a class="logo" href="./" aria-label="Miqyas Live home">
     <svg viewBox="0 0 512 512" aria-hidden="true"><rect x="58" y="58" width="396" height="396" rx="100" fill="#F7F5EF" stroke="#0F3D3E" stroke-width="34"/><g fill="#0F3D3E"><rect x="141" y="238" width="20" height="74" rx="10"/><rect x="179" y="203" width="20" height="109" rx="10"/><rect x="217" y="230" width="20" height="82" rx="10"/><rect x="279" y="230" width="20" height="82" rx="10"/><rect x="316" y="203" width="20" height="109" rx="10"/><rect x="354" y="238" width="20" height="74" rx="10"/><rect x="137" y="335" width="238" height="26" rx="13"/></g><rect x="241" y="132" width="32" height="180" rx="8" fill="#D4A24C"/></svg>
     <div><b>Miqyas <em>Live</em> <i class="ar-name">مقياس</i></b><span>by Arabex</span></div>
   </a>
@@ -308,20 +308,20 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 // Anonymous sign-in gives every browser a stable private id (used by the security rules).
-let UID = null;
+let UID = null, authFailed = false;
 const authReady = new Promise(resolve => {
-  let done = false; const finish = id => { if (!done) { done = true; UID = id; resolve(id); } };
+  const fail = () => {
+    authFailed = true;
+    const p = document.getElementById("netPill");
+    if (p) { p.textContent = "sign-in failed — refresh"; p.style.color = "#B42318"; }
+  };
   try {
     const auth = getAuth(app);
-    onAuthStateChanged(auth, u => { if (u) finish(u.uid); });
-    signInAnonymously(auth).catch(err => { console.warn("Anonymous sign-in failed", err); });
-  } catch (err) { console.warn(err); }
-  // fallback so the app still works if sign-in is unavailable
-  setTimeout(() => {
-    let id = null; try { id = localStorage.getItem("miqyas_uid"); } catch {}
-    if (!id) { id = "u" + Math.random().toString(36).slice(2, 12); try { localStorage.setItem("miqyas_uid", id); } catch {} }
-    finish(id);
-  }, 6000);
+    onAuthStateChanged(auth, u => { if (u && !UID) { UID = u.uid; resolve(u.uid); } });
+    signInAnonymously(auth).catch(err => { console.warn("Anonymous sign-in failed", err); fail(); });
+  } catch (err) { console.warn(err); fail(); }
+  // No local fallback id: the security rules reject writes without a real sign-in.
+  setTimeout(() => { if (!UID) { const p = document.getElementById("netPill"); if (p) p.textContent = "signing in…"; } }, 6000);
 });
 
 /* ---------- helpers ---------- */
@@ -342,6 +342,7 @@ let offset = 0;
 onValue(ref(db, ".info/serverTimeOffset"), s => offset = s.val() || 0);
 const now = () => Date.now() + offset;
 onValue(ref(db, ".info/connected"), s => {
+  if (authFailed) return;
   const p = $("netPill"); const on = !!s.val();
   p.textContent = on ? "● live" : "reconnecting…"; p.style.color = on ? "#1f9d57" : "#B42318";
 });
@@ -604,7 +605,9 @@ async function doReveal(){
   if (revealing || hostState?.phase !== "question") return;
   revealing = true; clearInterval(hostTick);
   const i = hostState.i, q = H.qs[i], limit = H.time*1000, start = hostState.startedAt;
-  const [aSnap, pSnap] = await Promise.all([get(ref(db, `games/${H.pin}/answers/${i}`)), get(ref(db, `games/${H.pin}/players`))]);
+  let aSnap, pSnap;
+  try { [aSnap, pSnap] = await Promise.all([get(ref(db, `games/${H.pin}/answers/${i}`)), get(ref(db, `games/${H.pin}/players`))]); }
+  catch (e) { revealing = false; toast("Couldn't reveal the answer — check your connection and press End question."); return; }
   const ans = aSnap.val() || {}, ps = pSnap.val() || {};
   const counts = [0,0,0,0]; const upd = {};
   for (const [pid, p] of Object.entries(ps)) {
@@ -631,7 +634,8 @@ async function doReveal(){
   });
   upd["state/phase"] = "reveal";
   upd["state/reveal"] = { a: q.a, e: q.e || "", answer: q.o[q.a], counts, n: Object.keys(ans).length };
-  await update(ref(db, `games/${H.pin}`), upd);
+  try { await update(ref(db, `games/${H.pin}`), upd); }
+  catch (e) { revealing = false; toast("Couldn't reveal the answer — check your connection and press End question."); }
 }
 
 function rankedPlayers(){
