@@ -39,7 +39,7 @@ body.stage{
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;min-height:100dvh;border-top:6px solid var(--teal);box-shadow:inset 0 3px 0 var(--gold);transition:background .3s,color .3s}
 body.stage{background:radial-gradient(1100px 600px at 85% -10%,#1d5455 0,transparent 60%),var(--teal);border-top-color:var(--teal-900)}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
 .wrap{max-width:1100px;margin:0 auto;padding:20px 20px 40px}
@@ -164,6 +164,27 @@ body.stage .opt.o0{box-shadow:inset 0 0 0 2px #2E6667,inset 0 -4px 0 rgba(0,0,0,
 @keyframes sp{to{transform:rotate(360deg)}}
 .small{font-size:13px;color:var(--dim)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--teal);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9}
+/* custom quizzes */
+.qlist{display:flex;flex-direction:column;gap:8px}
+.qitem{display:flex;align-items:center;gap:10px;border:1.5px solid var(--n300);background:var(--bg2);border-radius:12px;padding:10px 12px;cursor:pointer}
+.qitem.on{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-100)}
+.qitem .t{flex:1;min-width:0}
+.qitem .t b{display:block;unicode-bidi:plaintext;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qitem .t span{font-size:13px;color:var(--mute)}
+.lnk{background:none;border:0;padding:4px 6px;color:var(--teal);font-weight:700;font-size:14px}
+.lnk.del{color:var(--bad-600)}
+.btn.sm{padding:9px 14px;font-size:15px}
+textarea.input{resize:vertical;line-height:1.5;font-size:16px}
+.qcard{margin-bottom:14px}
+.qcard .qh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.qcard .qh b{font-family:var(--display);color:var(--teal)}
+.optrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.optrow input[type=radio]{width:22px;height:22px;accent-color:var(--ok-700);flex:none}
+.optrow .input{padding:10px 12px;font-size:16px}
+.optrow.ok .input{border-color:var(--ok-600);background:var(--ok-100)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 10px}
+details.paste summary{cursor:pointer;font-weight:700;color:var(--teal)}
+details.paste[open] summary{margin-bottom:10px}
 footer{color:var(--dim);font-size:12px;text-align:center;padding:16px}
 footer b{color:var(--gold)}
 </style>
@@ -211,9 +232,20 @@ footer b{color:var(--gold)}
   <div class="setup-grid">
     <div class="card">
       <h2>Questions</h2>
-      <div class="field"><span>Level</span><div class="chips" id="sLevels"></div></div>
-      <div class="field"><span>Domain</span><div class="chips" id="sDomains"></div></div>
-      <div class="field"><span>Question style</span><div class="chips" id="sStyles"></div></div>
+      <div class="field"><span>Source</span><div class="chips" id="sSource"></div></div>
+      <div id="bankFields">
+        <div class="field"><span>Level</span><div class="chips" id="sLevels"></div></div>
+        <div class="field"><span>Domain</span><div class="chips" id="sDomains"></div></div>
+        <div class="field"><span>Question style</span><div class="chips" id="sStyles"></div></div>
+      </div>
+      <div id="myFields" class="hidden">
+        <div class="qlist" id="sQuizzes"></div>
+        <div class="row" style="margin-top:12px">
+          <a class="btn sm" href="#edit">+ New quiz</a>
+          <label class="btn ghost sm" style="cursor:pointer">Import file<input type="file" id="sImport" accept=".json,.csv,.tsv,.txt" hidden></label>
+        </div>
+        <div class="hint" style="margin-top:10px">Quizzes are saved in this browser. Use <b>Export</b> to back one up or move it to another computer.</div>
+      </div>
       <div class="avail" id="sAvail">Loading question bank…</div>
     </div>
     <div class="card">
@@ -222,6 +254,7 @@ footer b{color:var(--gold)}
         <input class="input" id="sTitle" maxlength="60" value="Miqyas Live" dir="auto"></label>
       <div class="field"><span>Number of questions</span><div class="chips" id="sCount"></div></div>
       <div class="field"><span>Time per question</span><div class="chips" id="sTime"></div></div>
+      <div class="field hidden" id="sOrderF"><span>Question order</span><div class="chips" id="sOrder"></div></div>
       <button class="btn block big" id="sCreate" disabled>Create game</button>
       <div class="err" id="sErr"></div>
     </div>
@@ -280,6 +313,32 @@ footer b{color:var(--gold)}
   </div>
 </section>
 
+<!-- QUIZ EDITOR -->
+<section id="vEdit" class="wrap hidden" style="max-width:860px">
+  <h1 style="font-size:40px" id="eHead">New quiz</h1>
+  <div class="card" style="margin-bottom:18px">
+    <label class="field"><span>Quiz title</span>
+      <input class="input" id="eTitle" maxlength="60" dir="auto" placeholder="e.g. Seerah quiz — Week 3"></label>
+    <details class="paste" id="ePasteBox">
+      <summary>Paste questions from a spreadsheet</summary>
+      <div class="hint">One question per row, in this column order:<br>
+        <b>Question · Correct answer · Wrong answer · Wrong answer · Wrong answer · Explanation</b> (explanation optional, 2–4 answers per question).<br>
+        Select the rows in Excel or Google Sheets, copy, and paste below. <button class="lnk" type="button" id="eTpl">Download a template</button></div>
+      <textarea class="input" id="ePaste" rows="6" dir="auto" placeholder="Paste rows here"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button" id="ePasteBtn">Add these questions</button></div>
+      <div class="err" id="ePasteErr"></div>
+    </details>
+  </div>
+  <div id="eList"></div>
+  <button class="btn ghost" type="button" id="eAdd">+ Add question</button>
+  <div class="hostbar">
+    <span class="info" id="eInfo"></span>
+    <button class="btn ghost" type="button" id="eCancel">Cancel</button>
+    <button class="btn" type="button" id="eSave">Save quiz</button>
+  </div>
+  <div class="err" id="eErr" style="text-align:right"></div>
+</section>
+
 <!-- PLAYER -->
 <section id="vPlayer" class="hidden">
   <div class="pscreen wrap narrow">
@@ -327,7 +386,7 @@ const authReady = new Promise(resolve => {
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const VIEWS = ["vHome","vSetup","vLobby","vHQ","vHB","vPlayer"];
+const VIEWS = ["vHome","vSetup","vLobby","vHQ","vHB","vPlayer","vEdit"];
 const STAGE = ["vLobby","vHQ","vHB"];
 const show = id => { VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id)); document.body.classList.toggle("stage", STAGE.includes(id)); };
 const SHAPES = ["◆","●","▲","■"];
@@ -337,7 +396,7 @@ const store = {
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del(k){ try { localStorage.removeItem(k); } catch {} }
 };
-function toast(msg){ const t = el("div","toast",msg); document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
+function toast(msg){ document.querySelectorAll(".toast").forEach(x => x.remove()); const t = el("div","toast",msg); document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
 let offset = 0;
 onValue(ref(db, ".info/serverTimeOffset"), s => offset = s.val() || 0);
 const now = () => Date.now() + offset;
@@ -378,7 +437,7 @@ function loadAll(){
 async function loadLevel(L){ await loadAll(); return bank[L]; }
 
 /* =================== HOST =================== */
-const cfg = { levels:new Set(["i"]), domains:new Set(["all"]), styles:new Set(["all"]), count:10, time:20 };
+const cfg = { source:"bank", quiz:null, order:"shuffle", levels:new Set(["i"]), domains:new Set(["all"]), styles:new Set(["all"]), count:10, time:20 };
 function chipGroup(container, items, key, multi){
   container.innerHTML = "";
   items.forEach(([val,label]) => {
@@ -412,7 +471,22 @@ function filtered(){
   }
   return qs;
 }
+const MAX_GAME_QS = 50; // matches meta.total limit in the security rules
 async function refreshAvail(){
+  $("sErr").textContent = "";
+  const mine = cfg.source === "mine";
+  $("bankFields").classList.toggle("hidden", mine);
+  $("myFields").classList.toggle("hidden", !mine);
+  $("sOrderF").classList.toggle("hidden", !mine);
+  if (mine) {
+    renderQuizList();
+    const qz = getQuiz(cfg.quiz);
+    if (!qz) { $("sAvail").textContent = quizzes().length ? "Pick a quiz above." : "Create or import your first quiz."; $("sCreate").disabled = true; return; }
+    const n = qz.qs.length, used = Math.min(n, cfg.count || MAX_GAME_QS);
+    $("sAvail").textContent = `${n} question${n===1?"":"s"} in this quiz` + (used < n ? ` · this game uses ${used}` : "");
+    $("sCreate").disabled = n < 1;
+    return;
+  }
   $("sAvail").textContent = "Loading question bank…"; $("sCreate").disabled = true;
   try { await Promise.all([...cfg.levels].map(loadLevel)); }
   catch { $("sAvail").textContent = "Couldn't load the question bank. Check your connection."; return; }
@@ -437,13 +511,229 @@ async function cleanupOldGames(){
 }
 function initSetup(){
   cleanupOldGames().catch(() => {});
+  if (cfg.quiz && !getQuiz(cfg.quiz)) cfg.quiz = null;
+  chipGroup($("sSource"), [["bank","Miqyas question bank"],["mine","My quizzes"]], "source", false);
+  chipGroup($("sOrder"), [["shuffle","Shuffle"],["fixed","As written"]], "order", false);
   chipGroup($("sLevels"), [["e","Easy"],["i","Intermediate"],["h","Hard"]], "levels", true);
   chipGroup($("sDomains"), [["all","All"],["Legal / Court","Legal"],["Civil & Official Documents","Civil documents"],["Medical","Medical"],["Education / Academic","Academic"],["Business / Commercial","Business"]], "domains", true);
   chipGroup($("sStyles"), [["all","All"],["terms","Term translation"],["matching","Matching pairs"],["skills","Translator skills"]], "styles", true);
-  chipGroup($("sCount"), [[5,"5"],[10,"10"],[15,"15"],[20,"20"],[30,"30"]], "count", false);
+  chipGroup($("sCount"), [[5,"5"],[10,"10"],[15,"15"],[20,"20"],[30,"30"],[0,"All (max 50)"]], "count", false);
   chipGroup($("sTime"), [[10,"10 s"],[20,"20 s"],[30,"30 s"],[45,"45 s"]], "time", false);
   refreshAvail();
 }
+
+function pickQuestions(){
+  const limit = Math.min(cfg.count || MAX_GAME_QS, MAX_GAME_QS);
+  if (cfg.source === "mine") {
+    const qz = getQuiz(cfg.quiz); if (!qz) return [];
+    let list = qz.qs.map(q => ({ q:q.q, o:q.o.slice(), a:q.a, e:q.e || "", d:qz.title, t:"custom", L:"" }));
+    if (cfg.order === "shuffle") list = shuffle(list);
+    return list.slice(0, limit);
+  }
+  return shuffle(filtered().slice()).slice(0, limit);
+}
+
+/* ---------- custom quizzes (saved in this browser) ---------- */
+const QZ_KEY = "miqyas_quizzes";
+const LIM = { title:60, q:300, o:150, e:500 };
+const quizzes = () => store.get(QZ_KEY) || [];
+const getQuiz = id => quizzes().find(z => z.id === id) || null;
+function putQuiz(z){
+  const all = quizzes(); const k = all.findIndex(x => x.id === z.id);
+  z.updated = Date.now();
+  if (k >= 0) all[k] = z; else all.unshift(z);
+  store.set(QZ_KEY, all);
+  if (JSON.stringify(store.get(QZ_KEY)) !== JSON.stringify(all)) throw new Error("Couldn't save — this browser's storage is full or blocked.");
+}
+const newId = () => "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// Turn raw questions into clean ones. Returns { qs, errors[] }.
+function cleanQuestions(raw){
+  const qs = [], errors = [];
+  (raw || []).forEach((r, n) => {
+    const label = `Question ${n+1}`;
+    const q = String(r?.q ?? "").trim();
+    const opts = (Array.isArray(r?.o) ? r.o : []).map(x => String(x ?? "").trim());
+    const e = String(r?.e ?? "").trim();
+    if (!q && !opts.some(Boolean) && !e) return; // blank card: ignore
+    const keep = []; let a = -1;
+    opts.forEach((t, i) => { if (t) { if (i === r?.a) a = keep.length; keep.push(t); } });
+    if (!q) errors.push(`${label}: write the question.`);
+    else if (q.length > LIM.q) errors.push(`${label}: question is too long (max ${LIM.q} characters).`);
+    if (keep.length < 2) errors.push(`${label}: needs at least 2 answers.`);
+    else if (keep.length > 4) errors.push(`${label}: at most 4 answers.`);
+    else if (a < 0) errors.push(`${label}: mark the correct answer.`);
+    if (keep.some(t => t.length > LIM.o)) errors.push(`${label}: an answer is too long (max ${LIM.o} characters).`);
+    if (new Set(keep.map(t => t.toLowerCase())).size !== keep.length) errors.push(`${label}: two answers are the same.`);
+    if (e.length > LIM.e) errors.push(`${label}: explanation is too long (max ${LIM.e} characters).`);
+    qs.push({ q, o: keep, a, e });
+  });
+  return { qs, errors };
+}
+
+// CSV / TSV parser (handles quoted cells with commas, tabs and line breaks).
+function parseRows(text){
+  text = String(text).replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  const first = text.split("\n").find(l => l.trim()) || "";
+  const delim = first.includes("\t") ? "\t" : first.includes(";") && !first.includes(",") ? ";" : ",";
+  const rows = []; let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else cell += ch;
+    } else if (ch === '"' && cell === "") quoted = true;
+    else if (ch === delim) { row.push(cell); cell = ""; }
+    else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  row.push(cell); rows.push(row);
+  return rows.map(r => r.map(c => c.trim())).filter(r => r.some(Boolean));
+}
+// Rows: Question, Correct, Wrong, Wrong, Wrong, Explanation  →  questions (correct = first answer)
+function rowsToQuestions(rows){
+  if (rows.length && /^(question|السؤال)/i.test(rows[0][0] || "")) rows = rows.slice(1);
+  return rows.map(r => ({ q: r[0] || "", o: r.slice(1, 5), a: 0, e: r[5] || "" }));
+}
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const slug = t => (t || "quiz").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || "quiz";
+function exportQuiz(z){
+  download(`${slug(z.title)}.miqyas.json`, JSON.stringify({ format:"miqyas-live-quiz", version:1, title:z.title, qs:z.qs }, null, 2), "application/json");
+}
+
+function renderQuizList(){
+  const box = $("sQuizzes"); box.innerHTML = "";
+  const all = quizzes();
+  if (!all.length) { box.appendChild(el("div","small","No quizzes yet.")); return; }
+  all.forEach(z => {
+    const it = el("div", "qitem" + (cfg.quiz === z.id ? " on" : ""));
+    const t = el("div","t"); const b = el("b", null, z.title); b.dir = "auto"; t.appendChild(b);
+    t.appendChild(el("span", null, `${z.qs.length} question${z.qs.length===1?"":"s"}`)); it.appendChild(t);
+    const mk = (label, cls, fn) => { const x = el("button", "lnk" + (cls ? " " + cls : ""), label); x.type = "button"; x.onclick = ev => { ev.stopPropagation(); fn(); }; it.appendChild(x); };
+    mk("Edit", "", () => location.hash = `#edit/${z.id}`);
+    mk("Export", "", () => exportQuiz(z));
+    mk("Delete", "del", () => {
+      if (!confirm(`Delete "${z.title}"? This can't be undone (export it first if you want a copy).`)) return;
+      store.set(QZ_KEY, quizzes().filter(x => x.id !== z.id));
+      if (cfg.quiz === z.id) cfg.quiz = null;
+      refreshAvail();
+    });
+    it.onclick = () => { cfg.quiz = z.id; refreshAvail(); };
+    box.appendChild(it);
+  });
+}
+
+$("sImport").onchange = async ev => {
+  const f = ev.target.files[0]; ev.target.value = "";
+  if (!f) return;
+  try {
+    if (f.size > 2e6) throw new Error("That file is too big for a quiz.");
+    const text = await f.text();
+    let title = f.name.replace(/\.(miqyas\.)?(json|csv|tsv|txt)$/i, ""), raw;
+    let json = null; try { json = JSON.parse(text); } catch {}
+    if (json) {
+      if (!Array.isArray(json.qs)) throw new Error("That JSON file isn't a Miqyas Live quiz.");
+      title = String(json.title || title); raw = json.qs;
+    } else raw = rowsToQuestions(parseRows(text));
+    const { qs, errors } = cleanQuestions(raw);
+    if (errors.length) throw new Error(errors.slice(0, 3).join(" ") + (errors.length > 3 ? ` (+${errors.length-3} more)` : ""));
+    if (!qs.length) throw new Error("No questions found in that file.");
+    const z = { id: newId(), title: title.trim().slice(0, LIM.title) || "Imported quiz", qs };
+    putQuiz(z); cfg.source = "mine"; cfg.quiz = z.id;
+    initSetup(); toast(`Imported "${z.title}" — ${qs.length} questions`);
+  } catch (e) { $("sErr").textContent = e.message || "Couldn't import that file."; }
+};
+
+/* ---------- quiz editor ---------- */
+let E = null, eDirty = false;
+const blankQ = () => ({ q:"", o:["","","",""], a:-1, e:"" });
+function openEditor(id){
+  const z = id ? getQuiz(id) : null;
+  if (id && !z) { toast("That quiz isn't saved in this browser."); location.hash = "#host"; return; }
+  E = z ? JSON.parse(JSON.stringify(z)) : { id: null, title: "", qs: [blankQ(), blankQ(), blankQ()] };
+  E.qs.forEach(q => { while (q.o.length < 4) q.o.push(""); });
+  eDirty = false;
+  show("vEdit");
+  $("eHead").textContent = z ? "Edit quiz" : "New quiz";
+  $("eTitle").value = E.title; $("eErr").textContent = ""; $("ePasteErr").textContent = ""; $("ePaste").value = "";
+  $("ePasteBox").open = !z;
+  renderEditor();
+  if (!z) $("eTitle").focus();
+}
+function renderEditor(){
+  const box = $("eList"); box.innerHTML = "";
+  E.qs.forEach((q, n) => {
+    const c = el("div","card qcard");
+    const h = el("div","qh"); h.appendChild(el("b", null, `Question ${n+1}`));
+    const tools = el("div");
+    const mv = (label, d) => { const b = el("button","lnk",label); b.type = "button"; b.title = d < 0 ? "Move up" : "Move down";
+      b.disabled = n + d < 0 || n + d >= E.qs.length; b.onclick = () => { [E.qs[n], E.qs[n+d]] = [E.qs[n+d], E.qs[n]]; eDirty = true; renderEditor(); }; tools.appendChild(b); };
+    mv("↑", -1); mv("↓", 1);
+    const del = el("button","lnk del","Remove"); del.type = "button";
+    del.onclick = () => { E.qs.splice(n, 1); if (!E.qs.length) E.qs.push(blankQ()); eDirty = true; renderEditor(); };
+    tools.appendChild(del); h.appendChild(tools); c.appendChild(h);
+    const ta = el("textarea","input"); ta.rows = 2; ta.dir = "auto"; ta.maxLength = LIM.q; ta.placeholder = "Question"; ta.value = q.q;
+    ta.oninput = () => { q.q = ta.value; eDirty = true; }; c.appendChild(ta);
+    c.appendChild(el("div","hint","Answers — tick the correct one. Leave extra boxes empty for 2 or 3 answers."));
+    q.o.forEach((t, k) => {
+      const r = el("label", "optrow" + (q.a === k ? " ok" : ""));
+      const rb = el("input"); rb.type = "radio"; rb.name = `ok${n}`; rb.checked = q.a === k; rb.title = "Correct answer";
+      rb.onchange = () => { q.a = k; eDirty = true; $("eErr").textContent = ""; c.querySelectorAll(".optrow").forEach((x, j) => x.classList.toggle("ok", j === k)); };
+      const inp = el("input","input"); inp.dir = "auto"; inp.maxLength = LIM.o; inp.placeholder = `Answer ${k+1}`; inp.value = t;
+      inp.oninput = () => { q.o[k] = inp.value; eDirty = true; };
+      r.appendChild(rb); r.appendChild(inp); c.appendChild(r);
+    });
+    const ex = el("input","input"); ex.dir = "auto"; ex.maxLength = LIM.e; ex.placeholder = "Explanation shown after the answer (optional)"; ex.value = q.e;
+    ex.style.cssText = "margin-top:6px;padding:10px 12px;font-size:15px"; ex.oninput = () => { q.e = ex.value; eDirty = true; };
+    c.appendChild(ex);
+    box.appendChild(c);
+  });
+  $("eInfo").textContent = `${E.qs.length} question${E.qs.length===1?"":"s"}`;
+}
+$("eTitle").oninput = () => { E.title = $("eTitle").value; eDirty = true; };
+$("eAdd").onclick = () => {
+  E.qs.push(blankQ()); eDirty = true; renderEditor();
+  const cards = $("eList").querySelectorAll(".qcard"); const last = cards[cards.length-1];
+  last.scrollIntoView({ behavior:"smooth", block:"center" }); last.querySelector("textarea").focus();
+};
+$("ePasteBtn").onclick = () => {
+  $("ePasteErr").textContent = "";
+  const rows = parseRows($("ePaste").value);
+  if (!rows.length) { $("ePasteErr").textContent = "Paste some rows first."; return; }
+  const bad = rows.findIndex(r => r.filter(Boolean).length < 3 && !/^(question|السؤال)/i.test(r[0] || ""));
+  if (bad >= 0) { $("ePasteErr").textContent = `Row ${bad+1} needs a question and at least 2 answers.`; return; }
+  const add = rowsToQuestions(rows).map(q => { const o = q.o.slice(0, 4); while (o.length < 4) o.push(""); return { ...q, o }; });
+  // replace untouched blank cards
+  E.qs = E.qs.filter(q => q.q.trim() || q.o.some(x => x.trim()) || q.e.trim()).concat(add);
+  eDirty = true; $("ePaste").value = ""; $("eErr").textContent = ""; renderEditor();
+  toast(`Added ${add.length} question${add.length===1?"":"s"} — the first answer in each row is marked correct`);
+};
+$("eTpl").onclick = () => download("miqyas-quiz-template.csv", "﻿" + [
+  ["Question","Correct answer","Wrong answer","Wrong answer","Wrong answer","Explanation (optional)"],
+  ["How many surahs are in the Qur'an?","114","113","112","120","The Qur'an has 114 surahs."],
+  ["ما معنى كلمة «مقياس»؟","Measure / scale","Window","Market",""],
+  ["The Arabic word for 'court' is محكمة","True","False","","",""],
+].map(r => r.map(c => `"${c.replace(/"/g,'""')}"`).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+$("eCancel").onclick = () => { if (eDirty && !confirm("Discard your changes?")) return; eDirty = false; location.hash = "#host"; };
+$("eSave").onclick = () => {
+  $("eErr").textContent = "";
+  const title = $("eTitle").value.trim();
+  const { qs, errors } = cleanQuestions(E.qs);
+  if (!title) errors.unshift("Give the quiz a title.");
+  if (!qs.length && !errors.length) errors.push("Add at least one question.");
+  if (errors.length) { $("eErr").textContent = errors.slice(0, 3).join(" ") + (errors.length > 3 ? ` (+${errors.length-3} more)` : ""); return; }
+  try {
+    const z = { id: E.id || newId(), title: title.slice(0, LIM.title), qs };
+    putQuiz(z); eDirty = false;
+    cfg.source = "mine"; cfg.quiz = z.id;
+    toast(`Saved "${z.title}"`); location.hash = "#host";
+  } catch (e) { $("eErr").textContent = e.message; }
+};
+window.addEventListener("beforeunload", ev => { if (eDirty && !$("vEdit").classList.contains("hidden")) { ev.preventDefault(); ev.returnValue = ""; } });
 
 let H = null; // host session { pin, key, title, time, qs:[{q,o,a,e,d,t}] }
 function saveHost(){ store.set("miqyas_host", H); }
@@ -460,9 +750,10 @@ async function newPin(){
 $("sCreate").onclick = async () => {
   $("sErr").textContent = ""; $("sCreate").disabled = true;
   try {
-    const pool = shuffle(filtered().slice()).slice(0, cfg.count);
+    const pool = pickQuestions();
+    if (!pool.length) throw new Error("No questions to play.");
     const qs = pool.map(q => {
-      const order = shuffle([0,1,2,3]);
+      const order = shuffle(q.o.map((_, i) => i));
       return { q:q.q, o:order.map(i => q.o[i]), a:order.indexOf(q.a), e:q.e, d:q.d, t:q.t, L:q.L };
     });
     const pin = await newPin();
@@ -839,6 +1130,7 @@ async function answer(k){
 function route(){
   clearInterval(hostTick); clearInterval(pTick);
   const h = location.hash;
+  if (h === "#edit" || h.startsWith("#edit/")) { clearWatches(); return openEditor(h.slice(6) || null); }
   if (h.startsWith("#host/")) return startHosting(h.slice(6));
   if (h === "#host") {
     clearWatches();

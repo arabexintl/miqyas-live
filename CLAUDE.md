@@ -11,13 +11,14 @@ Live, Kahoot-style **Arabic ⇄ English translation quiz** by Arabex Internation
 - Vercel connector has no permission to create projects — don't use Vercel.
 
 ## Architecture
-- `index.html` = everything (CSS + ES module JS). Views: `vHome` (join), `vSetup` (host config), `vLobby`, `vHQ` (question/reveal), `vHB` (leaderboard/final), `vPlayer`. Hash routing: `#host`, `#host/<pin>`; players use `?pin=`.
+- `index.html` = everything (CSS + ES module JS). Views: `vHome` (join), `vSetup` (host config), `vEdit` (quiz editor), `vLobby`, `vHQ` (question/reveal), `vHB` (leaderboard/final), `vPlayer`. Hash routing: `#host`, `#host/<pin>`, `#edit`, `#edit/<quizId>`; players use `?pin=`.
 - Firebase JS SDK 13.4.0 from gstatic (app, database, auth). Config is inline (public web config, safe).
   Project `miqyas-37cca`, RTDB `https://miqyas-37cca-default-rtdb.asia-southeast1.firebasedatabase.app` (Singapore).
 - **Anonymous Auth** gives each browser a stable uid. Host = `meta.host` uid. Player id = their uid. No fallback id: if sign-in fails the status pill says "sign-in failed — refresh" (the rules reject writes without auth, so a fake id only caused confusing errors).
 - **Host is the referee**: starts questions, runs timer (server time via `.info/serverTimeOffset`), scores, writes ranks. Correct answers live only in host's localStorage (`miqyas_host`) until reveal.
 - Question bank: `https://cdn.jsdelivr.net/gh/arabexintl/miqyas@f9b412fb6ca9c989d0c9b1ff618c518bb286b5f8/questions.json` (pinned commit; 3,811 Qs; fields: level easy/intermediate/hard, domain_label, type, question, options[4], answer_index, explanation). Host shuffles option order per question. For term_* / matching_pair types the explanation is hidden (formulaic).
 - QR code: qrcodejs 1.0.0 from cdnjs.
+- **Custom quizzes** (host setup → Source → "My quizzes"): saved in the host browser's localStorage (`miqyas_quizzes` = `[{id,title,updated,qs:[{q,o[2–4],a,e}]}]`), NOT in Firebase. Editor supports typing, pasting spreadsheet rows (Question · Correct · Wrong · Wrong · Wrong · Explanation; header row auto-skipped; TSV/CSV/semicolon), template CSV download, reorder/remove. Import accepts `.miqyas.json` (export format `{format:"miqyas-live-quiz",version:1,title,qs}`) or CSV/TSV. Option order is shuffled per game; question order is "Shuffle" or "As written". Games are capped at 50 questions (rules: meta.total ≤ 50). Questions may have 2–4 options — game/player code iterates `q.o.length`.
 
 ## Data model (RTDB)
 ```
@@ -27,7 +28,7 @@ games/{pin}/players/{uid}  {name,score,streak,joined,online,last:{i,ok,ans,p,ran
 games/{pin}/answers/{i}/{uid}  {c:0-3, at:serverTimestamp}
 ```
 Scoring: correct = round(1000*(1-0.5*elapsed/limit)) + streak bonus 100*(streak-1) capped 500. Auto-reveal when timer ends or all online players answered.
-localStorage keys: `miqyas_host`, `miqyas_player`, `miqyas_hosted` (list for clean-up). (`miqyas_uid` was the old fallback id — no longer used.)
+localStorage keys: `miqyas_host`, `miqyas_player`, `miqyas_hosted` (list for clean-up), `miqyas_quizzes` (custom quizzes). (`miqyas_uid` was the old fallback id — no longer used.)
 Clean-up: opening the host page deletes games THIS browser hosted that are >7 days old (checks meta.host === uid first).
 
 ## Security rules
@@ -42,7 +43,8 @@ Fonts: Plus Jakarta Sans (Latin), Noto Naskh Arabic, Reem Kufi (Arabic headings)
 - [x] Fixed: logo linked to domain root (404 on Pages); removed fake-id auth fallback; host can retry if the reveal write fails.
 - [x] Security rules tested in the Firebase emulator (`tools/rules`, 34 tests).
 - [ ] **User must**: Firebase console → Authentication → Sign-in method → enable **Anonymous**; then Realtime Database → Rules → paste `database.rules.json` → Publish. Then test a real game with 2 phones. If anything breaks, revert Rules to test mode and debug. Test mode expires ~2 Jan 2027.
-- [ ] Next feature ideas (user's choice): custom quizzes (own question sets for Arabic Academy / Islamic quizzes), team mode, lead capture (optional phone/email on join), sounds + countdown music on projector.
+- [x] Custom quizzes (editor, spreadsheet paste, CSV/JSON import, JSON export, fixed or shuffled order). Stored per browser — if the user wants quizzes synced across devices, that needs real sign-in (e.g. Google) + a `quizzes/{uid}` node in RTDB.
+- [ ] Next feature ideas (user's choice): team mode, lead capture (optional phone/email on join), sounds + countdown music on projector.
 - Limits: Firebase Spark = 100 simultaneous connections (≈99 players + host), no card attached so no surprise charges. Beyond that → Blaze plan.
 - Known: two tabs in the same browser = same player (same uid). Bank file is public, so a determined player could look up answers (acceptable for a fun quiz).
 
@@ -52,6 +54,7 @@ Fonts: Plus Jakarta Sans (Latin), Noto Naskh Arabic, Reem Kufi (Arabic headings)
 pip install playwright && python -m playwright install chromium
 python tools/sim/run.py            # optional env: MIQYAS_BANK=/path/questions.json, CHROME=/path/to/chrome
 ```
+`python tools/sim/custom.py` (same env vars) tests the custom-quiz flow: editor, paste, CSV/JSON import, export, then a 2-player game "as written" (28 checks).
 In Claude cloud sessions: jsDelivr is blocked, so fetch the bank read-only from `arabexintl/miqyas` at the pinned commit
 (`git fetch --depth 1 origin f9b412f…` then `git show FETCH_HEAD:questions.json`) and pass it as `MIQYAS_BANK`;
 use `CHROME=/opt/pw-browsers/chromium`. Google Fonts `ERR_FAILED` console lines are expected (harness blocks them).

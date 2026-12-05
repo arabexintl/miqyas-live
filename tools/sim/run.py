@@ -135,4 +135,5 @@ async def main():
         f=await (await dl.value).path(); print(open(f,encoding='utf-8-sig').read()[:400])
         print('ERRORS', errors)
         await br.close()
-asyncio.run(main())
+if __name__ == '__main__':
+    asyncio.run(main())
